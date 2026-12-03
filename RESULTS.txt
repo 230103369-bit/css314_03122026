@@ -1,0 +1,114 @@
+==============================================================================
+GUSTAFSON WEAK-SCALING LAB - VERIFICATION REPORT
+==============================================================================
+
+task1: logs/task1.jsonl
+  [PASS] logs/task1.jsonl exists
+  [INFO] run scale = 0.244 (calibration targets scaled)
+  [PASS] exactly one meta record (machine telemetry)
+  [PASS] 12 trial records carry full telemetry
+  [PASS] p values [1, 2, 4, 8] == [1, 2, 4, 8]
+  [PASS] record timestamps are chronological
+  [PASS] Task 1 calibration: every p=1 trial within [180, 210] s (window scaled by run scale)
+  recorded runtime: 791.2 s (13.2 min)
+
+task2: logs/task2.jsonl
+  [PASS] logs/task2.jsonl exists
+  [INFO] run scale = 0.244 (calibration targets scaled)
+  [PASS] exactly one meta record (machine telemetry)
+  [PASS] 8 trial records carry full telemetry
+  [PASS] p values [1, 2, 4, 8] == [1, 2, 4, 8]
+  [PASS] record timestamps are chronological
+  recorded runtime: 503.1 s (8.4 min)
+
+task3: logs/task3.jsonl
+  [PASS] logs/task3.jsonl exists
+  [INFO] run scale = 0.244 (calibration targets scaled)
+  [PASS] exactly one meta record (machine telemetry)
+  [PASS] 8 trial records carry full telemetry
+  [PASS] p values [1, 2, 4, 8] == [1, 2, 4, 8]
+  [PASS] record timestamps are chronological
+  recorded runtime: 396.7 s (6.6 min)
+
+task4: logs/task4.jsonl
+  [PASS] logs/task4.jsonl exists
+  [INFO] run scale = 0.244 (calibration targets scaled)
+  [PASS] exactly one meta record (machine telemetry)
+  [PASS] 8 trial records carry full telemetry
+  [PASS] p values [1, 2, 4, 8] == [1, 2, 4, 8]
+  [PASS] record timestamps are chronological
+  [PASS] p=1: IPC hash == SharedMemory hash (36e026282230e7fe...)
+  [PASS] p=2: IPC hash == SharedMemory hash (426df5f2ab568f2a...)
+  [PASS] p=4: IPC hash == SharedMemory hash (53a1cdd0b745d007...)
+  [PASS] p=8: IPC hash == SharedMemory hash (50f8eb9052bc4dcf...)
+  recorded runtime: 430.7 s (7.2 min)
+
+  [FAIL] cumulative recorded runtime 2,121.7 s (35.4 min) >= 5,700 s
+
+==============================================================================
+SUMMARY TABLES  (Tp = mean over trials; E = T1/Tp; S = p - alpha*(p-1))
+==============================================================================
+Machine: nodename=MacBook-Air-Aliser-2.local, machdep.cpu.brand_string=Apple M2, cpu_count=8, hw.perflevel0.physicalcpu=4, hw.perflevel1.physicalcpu=4, phys_mem_bytes=8589934592, platform=macOS-26.6.2-arm64-arm-64bit-Mach-O, python=3.15.2
+
+Task 1  Monte Carlo (embarrassingly parallel)
++-----+----------+------------+-----------+-----------+-------------+--------+
+|  p  | W(p)/W1  |   Tp [s]   |  alpha_p  | E_weak(p) | S_scaled(p) | trials |
++-----+----------+------------+-----------+-----------+-------------+--------+
+|   1 |    1.000 |      48.55 |   0.00238 |    1.0000 |      1.0000 |      3 |
+|   2 |    2.000 |      51.51 |   0.00255 |    0.9425 |      1.9975 |      3 |
+|   4 |    4.000 |      63.63 |   0.00179 |    0.7630 |      3.9946 |      3 |
+|   8 |    8.000 |      95.58 |   0.00198 |    0.5080 |      7.9861 |      3 |
++-----+----------+------------+-----------+-----------+-------------+--------+
+
+Task 2  Memory bandwidth / cache contention
++-----+----------+------------+-----------+-----------+-------------+--------+
+|  p  | W(p)/W1  |   Tp [s]   |  alpha_p  | E_weak(p) | S_scaled(p) | trials |
++-----+----------+------------+-----------+-----------+-------------+--------+
+|   1 |    1.000 |      49.84 |   0.00180 |    1.0000 |      1.0000 |      2 |
+|   2 |    2.000 |      53.54 |   0.00225 |    0.9309 |      1.9977 |      2 |
+|   4 |    4.000 |      61.47 |   0.00229 |    0.8108 |      3.9931 |      2 |
+|   8 |    8.000 |      86.28 |   0.00177 |    0.5777 |      7.9876 |      2 |
++-----+----------+------------+-----------+-----------+-------------+--------+
+
+Task 3  Parallel extraction + serial merge
++-----+----------+------------+-----------+-----------+-------------+--------+
+|  p  | W(p)/W1  |   Tp [s]   |  alpha_p  | E_weak(p) | S_scaled(p) | trials |
++-----+----------+------------+-----------+-----------+-------------+--------+
+|   1 |    1.000 |      36.79 |   0.00706 |    1.0000 |      1.0000 |      2 |
+|   2 |    2.000 |      38.87 |   0.01119 |    0.9465 |      1.9888 |      2 |
+|   4 |    4.000 |      47.70 |   0.01703 |    0.7714 |      3.9489 |      2 |
+|   8 |    8.000 |      65.99 |   0.02468 |    0.5576 |      7.8273 |      2 |
++-----+----------+------------+-----------+-----------+-------------+--------+
+
+Task 4  N-body iso-work  [IPC]
++-----+----------+------------+-----------+-----------+-------------+--------+
+|  p  | W(p)/W1  |   Tp [s]   |  alpha_p  | E_weak(p) | S_scaled(p) | trials |
++-----+----------+------------+-----------+-----------+-------------+--------+
+|   1 |    1.000 |      39.82 |   0.00208 |    1.0000 |      1.0000 |      1 |
+|   2 |    2.000 |      42.13 |   0.00330 |    0.9451 |      1.9967 |      1 |
+|   4 |    4.000 |      50.18 |   0.00287 |    0.7935 |      3.9914 |      1 |
+|   8 |    7.999 |      76.59 |   0.00219 |    0.5199 |      7.9847 |      1 |
++-----+----------+------------+-----------+-----------+-------------+--------+
+
+Task 4  N-body iso-work  [SHM]
++-----+----------+------------+-----------+-----------+-------------+--------+
+|  p  | W(p)/W1  |   Tp [s]   |  alpha_p  | E_weak(p) | S_scaled(p) | trials |
++-----+----------+------------+-----------+-----------+-------------+--------+
+|   1 |    1.000 |      38.22 |   0.00365 |    1.0000 |      1.0000 |      1 |
+|   2 |    2.000 |      43.77 |   0.00324 |    0.8733 |      1.9968 |      1 |
+|   4 |    4.000 |      50.89 |   0.00271 |    0.7510 |      3.9919 |      1 |
+|   8 |    7.999 |      84.43 |   0.00199 |    0.4527 |      7.9861 |      1 |
++-----+----------+------------+-----------+-----------+-------------+--------+
+
+Git history (informational):
+  f6d30b1  1796281123  Add weak-scaling benchmark scripts
+  b269cb0  1796281750  Add run_lab.py: deadline-aware runner with graceful stop
+  e6d39cb  1796282667  Task 1: calibration + Monte Carlo weak scaling telemetry
+  878489d  1796283211  Task 2: memory bandwidth weak scaling telemetry
+  2962713  1796283648  Task 3: serial merge bottleneck telemetry
+  a5a506f  1796284120  Task 4: N-body IPC vs SharedMemory telemetry
+  6 commits, span 50.0 min (the final RESULTS commit will be added after this report)
+
+==============================================================================
+OVERALL: FAIL  (1 failed checks)
+==============================================================================
