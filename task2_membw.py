@@ -20,7 +20,7 @@ PASSES = 40
 TARGET_T1 = 150.0
 TRIALS = 2
 MASK = (1 << 64) - 1
-MIN_BYTES = 64 * 1024 ** 2       # force working set well beyond L2 (M2 P-cluster L2 = 16 MB)
+MIN_BYTES = 32 * 1024 ** 2       # working set >= 2x L2 (M2 P-cluster L2 = 16 MB)
 MEM_FRACTION = 0.45              # cap: p_max * M1 * 8 B <= 45% of physical RAM
 
 
@@ -138,4 +138,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    lc.run_main(main, "task2")

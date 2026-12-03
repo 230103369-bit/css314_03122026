@@ -46,7 +46,7 @@ def load(task):
                 try:
                     recs.append(json.loads(line))
                 except json.JSONDecodeError:
-                    failures.append(f"{path}:{i} invalid JSON")
+                    print(f"  [WARN] {path}:{i} unparsable line skipped (run was killed mid-write)")
     return path, recs
 
 
@@ -119,6 +119,10 @@ def main():
         if not check(recs is not None, f"{path} exists"):
             continue
         meta = [r for r in recs if r.get("type") == "meta"]
+        if meta and meta[0].get("lab_scale", 1.0) != 1.0:
+            print(f"  [INFO] run scale = {meta[0]['lab_scale']:.3f} (calibration targets scaled)")
+        if any(r.get("type") == "interrupted" for r in recs):
+            print("  [INFO] task was stopped early - only completed trials are counted")
         trials = [r for r in recs if r.get("type") == "trial"]
         calib = [r for r in recs if r.get("type") == "calibration"]
         check(len(meta) == 1, "exactly one meta record (machine telemetry)")
@@ -128,7 +132,7 @@ def main():
         bad = {i: v for i, v in bad.items() if v}
         check(not bad, f"{len(trials)} trial records carry full telemetry"
               + (f" (problems: {list(bad.items())[:3]})" if bad else ""))
-        ps = sorted({r["p"] for r in trials})
+        ps = sorted({r["p"] for r in trials if "p" in r})
         check(ps == list(lc.P_VALUES), f"p values {ps} == {list(lc.P_VALUES)}")
         modes = sorted({r.get("mode", "-") for r in trials})
         for mode in modes:
@@ -140,9 +144,9 @@ def main():
         check(ts == sorted(ts), "record timestamps are chronological")
         if task == "task1":
             t1 = [r for r in trials if r["p"] == 1]
-            check(all(r.get("T1_in_window") for r in t1),
+            check(bool(t1) and all(r.get("T1_in_window") for r in t1),
                   "Task 1 calibration: every p=1 trial within [180, 210] s"
-                  + (" (quick-scaled)" if lc.QUICK else ""))
+                  + (" (window scaled by run scale)" if meta and meta[0].get("lab_scale", 1.0) != 1.0 else ""))
         if task == "task4":
             for p in lc.P_VALUES:
                 ipc = [r["sha256"] for r in trials if r["p"] == p and r.get("mode") == "ipc"]

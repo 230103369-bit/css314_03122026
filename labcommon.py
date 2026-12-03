@@ -2,6 +2,7 @@
 
 Environment variables:
   LAB_QUICK=1      smoke-test mode: all calibration targets /60, logs go to logs_quick/
+  LAB_SCALE=x      scale all calibration targets by x (default 1.0 = full-length lab)
   LAB_COOLDOWN=s   pause between timed runs (default 20 s) to limit thermal throttling
 """
 import getpass
@@ -20,6 +21,7 @@ LOG_DIR = "logs_quick" if QUICK else "logs"
 P_VALUES = (1, 2, 4, 8)
 COOLDOWN_S = float(os.environ.get("LAB_COOLDOWN", "1" if QUICK else "20"))
 QUICK_DIV = 60.0
+SCALE = (1.0 / QUICK_DIV) if QUICK else float(os.environ.get("LAB_SCALE", "1.0"))
 
 # macOS uses 'spawn' by default; force it everywhere so runs are comparable.
 CTX = mp.get_context("spawn")
@@ -29,7 +31,7 @@ _MAXRSS_SCALE = 1 if sys.platform == "darwin" else 1024
 
 
 def target_seconds(full_seconds):
-    return full_seconds / QUICK_DIV if QUICK else float(full_seconds)
+    return float(full_seconds) * SCALE
 
 
 def now_ns():
@@ -126,6 +128,8 @@ class JsonlLog:
 
     def write(self, rec):
         rec.setdefault("task", self.task)
+        if rec.get("type") == "meta":
+            rec.setdefault("lab_scale", SCALE)
         rec.setdefault("ts_unix", time.time())
         with open(self.path, "a") as f:
             f.write(json.dumps(rec, sort_keys=True) + "\n")
@@ -167,3 +171,16 @@ def cooldown():
 
 def banner(text):
     print("=" * 72 + f"\n{text}\n" + "=" * 72, flush=True)
+
+
+def run_main(main, task):
+    """Run a task; on Ctrl+C / SIGINT leave a clean 'interrupted' record so the log stays valid."""
+    try:
+        main()
+    except KeyboardInterrupt:
+        path = os.path.join(LOG_DIR, f"{task}.jsonl")
+        if os.path.exists(path):
+            with open(path, "a") as f:
+                f.write(json.dumps({"type": "interrupted", "task": task, "ts_unix": time.time()}) + "\n")
+        print(f"\n[{task}] interrupted - completed trials are kept in {path}", flush=True)
+        sys.exit(130)

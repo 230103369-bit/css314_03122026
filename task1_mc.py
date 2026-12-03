@@ -153,4 +153,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    lc.run_main(main, "task1")

@@ -137,8 +137,12 @@ def shm_worker(wid, p, n, pos_name, vel_name, barrier, q):
     t_start = lc.now_ns()
     r0 = lc.rusage()
     pshm, vshm = _attach(pos_name), _attach(vel_name)
-    P = pshm.buf.cast("d")
-    V = vshm.buf.cast("d")
+    nbytes = 8 * 3 * n
+    # macOS rounds SharedMemory up to the page size (16 KiB on Apple Silicon):
+    # take exactly 3*n doubles, never the padded tail.
+    pmv, vmv = pshm.buf[:nbytes], vshm.buf[:nbytes]
+    P = pmv.cast("d")
+    V = vmv.cast("d")
     lo, hi = row_range(wid, p, n)
     a, b = 3 * lo, 3 * hi
     vloc = V[a:b].tolist()
@@ -161,7 +165,7 @@ def shm_worker(wid, p, n, pos_name, vel_name, barrier, q):
         wait_ns += lc.now_ns() - tw
     V[a:b] = array("d", vloc)
     t_end = lc.now_ns()
-    del P, V
+    P.release(); V.release(); pmv.release(); vmv.release()
     pshm.close()
     vshm.close()
     q.put({"wid": wid, "pid": os.getpid(), "t_start_ns": t_start, "t_go_ns": t_go, "t_end_ns": t_end,
@@ -174,8 +178,9 @@ def run_shm(p, n):
     pr0, cr0 = lc.rusage(), lc.rusage_children()
     pos, vel = initial_state(n)
     nbytes = 8 * 3 * n
-    pshm = SharedMemory(create=True, size=nbytes)
-    vshm = SharedMemory(create=True, size=nbytes)
+    pad = int(os.environ.get("LAB_SHM_PAD", "0"))   # test hook: emulate page rounding
+    pshm = SharedMemory(create=True, size=nbytes + pad)
+    vshm = SharedMemory(create=True, size=nbytes + pad)
     pshm.buf[:nbytes] = array("d", pos).tobytes()
     vshm.buf[:nbytes] = array("d", vel).tobytes()
     barrier = lc.CTX.Barrier(p)
@@ -261,4 +266,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    lc.run_main(main, "task4")
